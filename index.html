@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Drai Craft</title>
+    <style>
+        :root { --bubble-bg: rgba(255, 255, 255, 0.15); --bubble-border: rgba(255, 255, 255, 0.3); --mc-green: #55FF55; }
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; font-family: 'Segoe UI', Arial, sans-serif; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: #000; position: fixed; }
+
+        /* Screens */
+        .screen { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle, #333, #000); z-index: 1000; }
+        .hidden { display: none !important; }
+        h1 { font-size: 8vw; color: var(--mc-green); text-shadow: 4px 4px #000; margin-bottom: 2px; }
+        .subtitle { font-size: 1.2rem; color: #aaa; margin-bottom: 20px; font-weight: 300; letter-spacing: 1px; }
+        .bubble-btn { padding: 12px 45px; font-size: 1.4rem; color: white; background: var(--bubble-bg); border: 2px solid var(--bubble-border); border-radius: 50px; backdrop-filter: blur(10px); margin: 8px; font-weight: bold; cursor: pointer; }
+
+        /* HUD & Settings */
+        #game-ui { position: absolute; inset: 0; pointer-events: none; z-index: 100; }
+        #crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 30px; }
+        #setting-btn { position: absolute; top: 20px; left: 20px; width: 50px; height: 50px; background: var(--bubble-bg); border: 2px solid var(--bubble-border); border-radius: 12px; color: white; pointer-events: auto; font-size: 24px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+
+        /* Controls */
+        #joystick-zone { position: absolute; bottom: 40px; left: 40px; width: 130px; height: 130px; background: var(--bubble-bg); border-radius: 50%; border: 2px solid var(--bubble-border); pointer-events: auto; }
+        #joystick-handle { position: absolute; top: 40px; left: 40px; width: 50px; height: 50px; background: #fff; border-radius: 50%; opacity: 0.6; pointer-events: none; }
+        
+        .action-btns { position: absolute; bottom: 40px; right: 40px; display: flex; flex-direction: column; gap: 15px; pointer-events: auto; }
+        .circle-btn { width: 80px; height: 80px; border-radius: 50%; background: var(--bubble-bg); border: 2px solid var(--bubble-border); color: white; font-weight: bold; font-size: 12px; backdrop-filter: blur(8px); }
+
+        /* Creative Menu with Visual Scrollbar */
+        #creative-menu { 
+            position: absolute; top: 5%; left: 5%; width: 90%; height: 85%; 
+            background: rgba(10,10,10,0.98); border: 2px solid var(--bubble-border); 
+            border-radius: 20px; z-index: 2000; padding: 20px; 
+            overflow-y: scroll; display: flex; flex-wrap: wrap; gap: 12px; 
+            pointer-events: auto; -webkit-overflow-scrolling: touch;
+        }
+
+        #creative-menu::-webkit-scrollbar { width: 10px; display: block; }
+        #creative-menu::-webkit-scrollbar-track { background: #111; border-radius: 10px; }
+        #creative-menu::-webkit-scrollbar-thumb { background: var(--mc-green); border-radius: 10px; border: 2px solid #111; }
+
+        .menu-header { position: sticky; top: -20px; width: 100%; background: #111; padding: 10px 0; z-index: 2100; margin-bottom: 15px; }
+        
+        #hotbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; background: rgba(0,0,0,0.8); padding: 6px; border-radius: 12px; border: 1px solid var(--bubble-border); pointer-events: auto; }
+        .slot { width: 45px; height: 45px; border: 1px solid #444; margin: 0 3px; border-radius: 8px; position: relative; }
+        .slot.selected { border: 2px solid #fff; background: rgba(255,255,255,0.2); }
+        .count { position: absolute; bottom: 1px; right: 2px; font-size: 10px; color: white; }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu" class="screen">
+        <h1>Drai Craft</h1>
+        <div class="subtitle">by Anugrah Rai</div>
+        <button class="bubble-btn" onclick="showPlay()">PLAY</button>
+    </div>
+
+    <div id="play-menu" class="screen hidden">
+        <button class="bubble-btn" onclick="initGame()">CREATIVE MODE</button>
+        <button class="bubble-btn" onclick="location.reload()">BACK</button>
+    </div>
+
+    <div id="pause-menu" class="screen hidden">
+        <h1>PAUSED</h1>
+        <button class="bubble-btn" onclick="togglePause()">RESUME</button>
+        <button class="bubble-btn" onclick="location.reload()">QUIT TO MENU</button>
+    </div>
+
+    <div id="creative-menu" class="hidden">
+        <div class="menu-header">
+            <button onclick="toggleInv()" style="width:100%; padding:15px; background:var(--mc-green); border-radius:10px; font-weight:bold; border:none; color:black">CLOSE INVENTORY</button>
+        </div>
+    </div>
+
+    <div id="game-ui" class="hidden">
+        <button id="setting-btn" onclick="togglePause()">⚙️</button>
+        <div id="crosshair">+</div>
+        <div id="joystick-zone"><div id="joystick-handle"></div></div>
+        <div class="action-btns">
+            <button class="circle-btn" onclick="breakBlock()">BREAK</button>
+            <button class="circle-btn" onclick="placeBlock()">PLACE</button>
+            <button class="circle-btn" id="btn-jump">JUMP</button>
+        </div>
+        <div id="hotbar"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, clock, hand, blockInHand;
+        let moveF = 0, moveS = 0, lookDX = 0, lookDY = 0;
+        let velocity = new THREE.Vector3(), onGround = true;
+        let blocks = [], inventory = Array(10).fill(null), activeSlot = 0;
+        let isPaused = false, touchData = {};
+
+        function createRealisticTexture(colorHex) {
+            const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d'); ctx.fillStyle = colorHex; ctx.fillRect(0, 0, 64, 64);
+            for (let i = 0; i < 300; i++) {
+                ctx.fillStyle = `rgba(0,0,0,0.15)`; ctx.fillRect(Math.random()*64, Math.random()*64, 2, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas); tex.magFilter = THREE.NearestFilter; return tex;
+        }
+
+        function showPlay() { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('play-menu').classList.remove('hidden'); }
+
+        function initGame() {
+            document.getElementById('play-menu').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            scene = new THREE.Scene(); scene.background = new THREE.Color(0x87ceeb);
+            clock = new THREE.Clock();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.rotation.order = 'YXZ'; 
+            camera.position.set(50, 5, 50); 
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.body.appendChild(renderer.domElement);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+
+            hand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.6), new THREE.MeshLambertMaterial({color: 0xFFC6AC}));
+            blockInHand = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshLambertMaterial());
+            blockInHand.visible = false;
+            
+            camera.add(hand); camera.add(blockInHand);
+            hand.position.set(0.4, -0.45, -0.6); 
+            blockInHand.position.set(0.4, -0.3, -0.85);
+            scene.add(camera);
+
+            const grassTex = createRealisticTexture('#55aa55');
+            const geo = new THREE.BoxGeometry(1, 1, 1);
+            const mat = new THREE.MeshLambertMaterial({ map: grassTex });
+            
+            // 100x100 World
+            for(let x=0; x<100; x++) {
+                for(let z=0; z<100; z++) {
+                    const b = new THREE.Mesh(geo, mat); b.position.set(x, 0, z);
+                    scene.add(b); blocks.push(b);
+                }
+            }
+
+            const hb = document.getElementById('hotbar');
+            for(let i=0; i<10; i++) hb.innerHTML += `<div id="s${i}" class="slot ${i==0?'selected':''}" onclick="setSlot(${i})"></div>`;
+            hb.innerHTML += `<div class="slot" style="color:white; font-weight:bold; display:flex; align-items:center; justify-content:center;" onclick="toggleInv()">...</div>`;
+
+            setupInput(); genMenu(); animate();
+        }
+
+        function genMenu() {
+            const m = document.getElementById('creative-menu');
+            for(let i=0; i<120; i++) {
+                const hex = '#' + new THREE.Color().setHSL(i/120, 0.7, 0.5).getHexString();
+                const d = document.createElement('div');
+                d.style.cssText = `width:60px; height:60px; background:${hex}; border-radius:10px; border:1px solid #333; flex-shrink:0; cursor:pointer;`;
+                d.onclick = () => { 
+                    inventory[activeSlot] = { color: hex, tex: createRealisticTexture(hex), count: 64 }; 
+                    updateUI(); toggleInv(); 
+                };
+                m.appendChild(d);
+            }
+        }
+
+        function setupInput() {
+            const jz = document.getElementById('joystick-zone');
+            const jh = document.getElementById('joystick-handle');
+            document.addEventListener('touchstart', e => { for(let t of e.changedTouches) if(t.clientX > window.innerWidth/2) touchData[t.identifier] = { x: t.clientX, y: t.clientY }; });
+            document.addEventListener('touchmove', e => {
+                for(let t of e.changedTouches) if(touchData[t.identifier] && !isPaused) {
+                    lookDX = (t.clientX - touchData[t.identifier].x) * 0.006;
+                    lookDY = (t.clientY - touchData[t.identifier].y) * 0.006;
+                    touchData[t.identifier] = { x: t.clientX, y: t.clientY };
+                }
+            });
+            document.addEventListener('touchend', e => { for(let t of e.changedTouches) delete touchData[t.identifier]; });
+
+            jz.addEventListener('touchmove', e => {
+                const t = e.touches[0], r = jz.getBoundingClientRect();
+                const x = t.clientX - (r.left + r.width/2), y = t.clientY - (r.top + r.height/2);
+                const d = Math.min(50, Math.sqrt(x*x+y*y)), a = Math.atan2(y, x);
+                jh.style.transform = `translate(${Math.cos(a)*d}px, ${Math.sin(a)*d}px)`;
+                moveF = -Math.sin(a) * (d/50);  
+                moveS = -Math.cos(a) * (d/50); // Inverted L/R as requested
+            });
+            jz.addEventListener('touchend', () => { jh.style.transform='none'; moveF=0; moveS=0; });
+            document.getElementById('btn-jump').addEventListener('touchstart', () => { if(onGround) { velocity.y = 5.3; onGround = false; }});
+        }
+
+        function placeBlock() {
+            const item = inventory[activeSlot]; if(!item) return;
+            const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0,0), camera);
+            const hits = ray.intersectObjects(blocks);
+            if(hits.length > 0) {
+                const p = hits[0].object.position.clone().add(hits[0].face.normal);
+                const nb = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial({ map: item.tex }));
+                nb.position.copy(p); scene.add(nb); blocks.push(nb);
+                item.count--; if(item.count<=0) inventory[activeSlot]=null; updateUI();
+            }
+        }
+
+        function breakBlock() {
+            const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0,0), camera);
+            const hits = ray.intersectObjects(blocks);
+            if(hits.length > 0 && hits[0].object.position.y > 0) {
+                scene.remove(hits[0].object); blocks = blocks.filter(b => b !== hits[0].object);
+            }
+        }
+
+        function updateUI() {
+            for(let i=0; i<10; i++){
+                const s = document.getElementById('s'+i);
+                if(inventory[i]) { s.style.background = inventory[i].color; s.innerHTML = `<span class="count">${inventory[i].count}</span>`; }
+                else { s.style.background = 'transparent'; s.innerHTML = ''; }
+            }
+            if(inventory[activeSlot]) { blockInHand.visible = true; blockInHand.material.map = inventory[activeSlot].tex; }
+            else { blockInHand.visible = false; }
+        }
+
+        function setSlot(i) { activeSlot = i; document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected')); document.getElementById('s'+i).classList.add('selected'); updateUI(); }
+        function toggleInv() { document.getElementById('creative-menu').classList.toggle('hidden'); }
+        function togglePause() { isPaused = !isPaused; document.getElementById('pause-menu').classList.toggle('hidden'); }
+
+        function animate() {
+            requestAnimationFrame(animate); 
+            if(isPaused) return;
+            const dt = clock.getDelta();
+            camera.rotation.y -= lookDX; camera.rotation.x -= lookDY; 
+            camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x));
+            lookDX *= 0.85; lookDY *= 0.85; 
+
+            velocity.y -= 13 * dt; camera.position.y += velocity.y * dt;
+            const downRay = new THREE.Raycaster(camera.position, new THREE.Vector3(0, -1, 0));
+            const hit = downRay.intersectObjects(blocks);
+            if(hit.length > 0 && hit[0].distance < 1.6) { camera.position.y += (1.6 - hit[0].distance); velocity.y = 0; onGround = true; }
+
+            const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+            const side = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+            
+            const nextPos = camera.position.clone();
+            nextPos.addScaledVector(dir, moveF * 6 * dt);
+            nextPos.addScaledVector(side, moveS * 6 * dt);
+            
+            // Invisible Barriers (0 to 99)
+            if (nextPos.x > -0.5 && nextPos.x < 99.5) camera.position.x = nextPos.x;
+            if (nextPos.z > -0.5 && nextPos.z < 99.5) camera.position.z = nextPos.z;
+
+            renderer.render(scene, camera);
+        }
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+    </script>
+</body>
+  </html>
